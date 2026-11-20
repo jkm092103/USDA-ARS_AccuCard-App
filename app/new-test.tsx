@@ -20,7 +20,7 @@ export default function NewTestScreen() {
   const [cardUnits, setCardUnits] =
     useState<CardCalibration["units"]>("mm");
 
-  function initializeTest() {
+  function initializeTest(mode: "manual" | "live" = "manual") {
     const width = Number(cardWidth);
     const height = Number(cardHeight);
 
@@ -48,14 +48,23 @@ export default function NewTestScreen() {
       cardUnits,
     });
 
-    router.push({
-      pathname: "/live-capture",
-      params: {
-        cardWidth: width.toString(),
-        cardHeight: height.toString(),
-        cardUnits,
-      },
-    });
+    const routeParams = {
+      cardWidth: width.toString(),
+      cardHeight: height.toString(),
+      cardUnits,
+    };
+
+    if (mode === "live") {
+      router.push({
+        pathname: "/web-camera-test",
+        params: routeParams,
+      });
+    } else {
+      router.push({
+        pathname: "/capture",
+        params: routeParams,
+      });
+    }
   }
 
   return (
@@ -141,11 +150,25 @@ export default function NewTestScreen() {
           styles.button,
           !testName.trim() && styles.buttonDisabled,
         ]}
-        onPress={initializeTest}
+        onPress={() => initializeTest("live")}
         disabled={!testName.trim()}
       >
         <Text style={styles.buttonText}>
-          Continue to Card Capture
+          Continue to Live Card Scan
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={[
+          styles.button,
+          styles.liveScanButton,
+          !testName.trim() && styles.buttonDisabled,
+        ]}
+        onPress={() => initializeTest("live")}
+        disabled={!testName.trim()}
+      >
+        <Text style={styles.buttonText}>
+          Live Card Scan
         </Text>
       </Pressable>
     </ScrollView>
@@ -285,5 +308,9 @@ const styles = StyleSheet.create({
     color: Colors.background,
     fontSize: 18,
     fontWeight: "600",
+  },
+
+  liveScanButton: {
+    backgroundColor: Colors.accent,
   },
 });

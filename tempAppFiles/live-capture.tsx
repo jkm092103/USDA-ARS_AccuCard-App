@@ -1,21 +1,21 @@
 import { useCallback, useRef, useState } from "react";
 import {
-    Alert,
-    Pressable,
-    StyleSheet,
-    Switch,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-    Camera,
-    useCameraPermission,
-    useFrameOutput,
-    usePhotoOutput,
-    type Frame,
+  Camera,
+  useCameraPermission,
+  useFrameOutput,
+  usePhotoOutput,
+  type Frame,
 } from "react-native-vision-camera";
 
 import { useLocalSearchParams, useRouter } from "expo-router";

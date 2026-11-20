@@ -1,7 +1,7 @@
-import React, { 
-  useRef, 
-  useState, 
+import {
   useMemo,
+  useRef,
+  useState,
 } from "react";
 
 import {
@@ -20,8 +20,8 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Colors } from "@/constants/colors";
 import PerspectiveCard from "@/components/PerspectiveCard";
+import { Colors } from "@/constants/colors";
 
 import {
   File,

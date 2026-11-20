@@ -1,14 +1,15 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import { Colors } from "@/constants/colors";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -97,6 +98,15 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </TouchableOpacity>
+
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => router.push("/web-camera-test")}
+            >
+              <Text style={styles.primaryButtonText}>
+                Test WebView Camera
+              </Text>
+            </Pressable>
 
           </View>
         )}

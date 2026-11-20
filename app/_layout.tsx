@@ -66,7 +66,7 @@ export default function RootLayout() {
         />
 
         <Stack.Screen
-          name="live-capture"
+          name="web-camera-test"
           options={{
             title: "Live Card Scan",
             headerBackTitle: "Back",

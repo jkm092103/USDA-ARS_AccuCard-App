@@ -33,6 +33,7 @@ export interface YellowCardDetectionOptions {
   guideCenterY?: number;
   centerBiasWeight?: number;
   minComponentAreaFraction?: number;
+  pixelFormat?: "rgba" | "rgb" | "bgra" | "bgr";
 }
 
 const DEFAULTS: Required<YellowCardDetectionOptions> = {
@@ -55,17 +56,22 @@ const DEFAULTS: Required<YellowCardDetectionOptions> = {
 
   // Ignore very small yellow specks.
   minComponentAreaFraction: 0.0015,
+
+  pixelFormat: "rgba",
 };
 
 function clamp(value: number, min: number, max: number) {
+  "worklet";
   return Math.max(min, Math.min(max, value));
 }
 
 function distance(a: Point, b: Point): number {
+  "worklet";
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function polygonArea(points: Point[]): number {
+  "worklet";
   let area = 0;
 
   for (let i = 0; i < points.length; i++) {
@@ -89,6 +95,7 @@ function rgbToHsv(
   g: number,
   b: number
 ): [number, number, number] {
+  "worklet";
   r /= 255;
   g /= 255;
   b /= 255;
@@ -125,19 +132,31 @@ function rgbToHsv(
  * rgba must be row-major RGBA data with four bytes per pixel.
  */
 function createYellowMask(
-  rgba: Uint8Array,
+  pixels: Uint8Array,
   width: number,
   height: number,
   options: Required<YellowCardDetectionOptions>
 ): Uint8Array {
+  "worklet";
+
   const mask = new Uint8Array(width * height);
 
-  for (let pixel = 0; pixel < width * height; pixel++) {
-    const offset = pixel * 4;
+  const pixelStride =
+    options.pixelFormat === "rgb" ||
+    options.pixelFormat === "bgr"
+      ? 3
+      : 4;
 
-    const r = rgba[offset];
-    const g = rgba[offset + 1];
-    const b = rgba[offset + 2];
+  const blueFirst =
+    options.pixelFormat === "bgr" ||
+    options.pixelFormat === "bgra";
+
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    const offset = pixel * pixelStride;
+
+    const r = pixels[offset + (blueFirst ? 2 : 0)];
+    const g = pixels[offset + 1];
+    const b = pixels[offset + (blueFirst ? 0 : 2)];
 
     const [hue, saturation, value] = rgbToHsv(r, g, b);
 
@@ -166,6 +185,7 @@ function dilate(
   height: number,
   radius: number
 ): Uint8Array {
+  "worklet";
   const output = new Uint8Array(mask.length);
 
   for (let y = 0; y < height; y++) {
@@ -203,6 +223,7 @@ function erode(
   height: number,
   radius: number
 ): Uint8Array {
+  "worklet";
   const output = new Uint8Array(mask.length);
 
   for (let y = 0; y < height; y++) {
@@ -244,6 +265,7 @@ function closeMask(
   height: number,
   radius: number
 ): Uint8Array {
+  "worklet";
   if (radius <= 0) return mask;
 
   const expanded = dilate(mask, width, height, radius);
@@ -267,6 +289,7 @@ function findCandidateComponents(
   height: number,
   minComponentAreaFraction: number
 ): CardCandidateComponent[] {
+  "worklet";
   const total = width * height;
   const visited = new Uint8Array(total);
   const queue = new Int32Array(total);
@@ -406,6 +429,7 @@ function orderCorners(
   points: Point[],
   expectedAspectRatio: number
 ): Point[] {
+  "worklet";
   const center = points.reduce(
     (acc, point) => ({
       x: acc.x + point.x / points.length,
@@ -475,6 +499,7 @@ function scoreCandidate(
   expectedAspectRatio: number,
   settings: Required<YellowCardDetectionOptions>
 ): YellowCardDetectionResult | null {
+  "worklet";
   const corners = orderCorners(
     component.extremePoints,
     expectedAspectRatio
@@ -618,17 +643,25 @@ export function detectYellowCardFromPixels(
   expectedAspectRatio: number,
   options: YellowCardDetectionOptions = {}
 ): YellowCardDetectionResult | null {
+  "worklet";
+
+  const settings = { ...DEFAULTS, ...options };
+
+  const pixelStride =
+    settings.pixelFormat === "rgb" ||
+    settings.pixelFormat === "bgr"
+      ? 3
+      : 4;
+
   if (
     width <= 0 ||
     height <= 0 ||
     !Number.isFinite(expectedAspectRatio) ||
     expectedAspectRatio <= 0 ||
-    rgba.length < width * height * 4
+    rgba.length < width * height * pixelStride
   ) {
     return null;
   }
-
-  const settings = { ...DEFAULTS, ...options };
 
   const yellowMask = createYellowMask(
     rgba,

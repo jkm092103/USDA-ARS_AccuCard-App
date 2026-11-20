@@ -80,6 +80,39 @@ const DEFAULT_CORNERS: CardCorners = {
   },
 };
 
+function parseInitialCorners(
+  value?: string
+): CardCorners | null {
+  if (!value) return null;
+
+  try {
+    const parsed = JSON.parse(value) as CardCorners;
+
+    const points = [
+      parsed.topLeft,
+      parsed.topRight,
+      parsed.bottomRight,
+      parsed.bottomLeft,
+    ];
+
+    const valid = points.every(
+      (point) =>
+        point &&
+        Number.isFinite(point.x) &&
+        Number.isFinite(point.y) &&
+        point.x >= 0 &&
+        point.x <= 1 &&
+        point.y >= 0 &&
+        point.y <= 1
+    );
+
+    return valid ? parsed : null;
+
+  } catch {
+    return null;
+  }
+}
+
 export default function NormalizeScreen() {
   const router = useRouter();
 
@@ -99,6 +132,8 @@ export default function NormalizeScreen() {
     cardWidth?: string;
     cardHeight?: string;
     cardUnits?: "mm" | "in";
+    initialCorners?: string;
+    autoDetect?: string;
   }>();
 
   const imageUri = params.imageUri;
@@ -212,7 +247,11 @@ export default function NormalizeScreen() {
     useState<ImageDimensions | null>(null);
 
   const [corners, setCorners] =
-    useState<CardCorners>(DEFAULT_CORNERS);
+    useState<CardCorners>(
+      () =>
+        parseInitialCorners(params.initialCorners) ??
+        DEFAULT_CORNERS
+    );
 
   const [containerWidth, setContainerWidth] =
     useState(0);
@@ -295,6 +334,27 @@ export default function NormalizeScreen() {
       setDetectingCard(false);
     }
   }, [imageUri, imageDimensions, cardWidth, cardHeight]);
+
+  useEffect(() => {
+    if (
+      params.autoDetect !== "true" ||
+      !imageUri ||
+      !imageDimensions ||
+      autoDetectedUri.current === imageUri
+    ) {
+      return;
+    }
+
+    autoDetectedUri.current = imageUri;
+
+    void handleAutoDetect();
+
+  }, [
+    params.autoDetect,
+    imageUri,
+    imageDimensions,
+    handleAutoDetect,
+  ]);
 
   const pinchGesture = Gesture.Pinch()
     .onUpdate((event) => {
